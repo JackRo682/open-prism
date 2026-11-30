@@ -6,7 +6,12 @@ import { chatGPTSignInPath, getChatGPTUser, requireChatGPTUser } from '../chatgp
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page({ params }: { params: Promise<{ path: string[] }> }) {
+type PageProps = {
+  params: Promise<{ path: string[] }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function Page({ params, searchParams }: PageProps) {
   const { path } = await params;
   const pathname = '/' + path.map(encodeURIComponent).join('/');
   const user = await getChatGPTUser();
@@ -17,7 +22,9 @@ export default async function Page({ params }: { params: Promise<{ path: string[
     return <PublicPage page={path[0] === 'about' ? 'about' : path[0] === 'privacy' ? 'privacy' : path[0] === 'terms' ? 'terms' : 'faq'} />;
   }
   if (!user && path.length === 1 && path[0] === 'chat') {
-    return <GuestWorkspace signInHref={chatGPTSignInPath('/chat')} />;
+    const source = (await searchParams)?.utm_source;
+    const kakaoEntry = typeof source === 'string' && source.trim().toLowerCase() === 'kakao';
+    return <GuestWorkspace signInHref={chatGPTSignInPath('/chat')} kakaoEntry={kakaoEntry} />;
   }
   if (['login', 'signup', 'auth', 'forgot-password'].includes(path[0]) && path.length === 1) {
     redirect(user ? '/chat' : chatGPTSignInPath('/chat'));

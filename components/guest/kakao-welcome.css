@@ -1,0 +1,111 @@
+.prism-guest.pg-is-empty.pg-kakao-first { min-height: 0; }
+
+.prism-guest.pg-is-empty.pg-kakao-first .pg-chat-scroll {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.prism-guest .pg-kakao-welcome {
+  width: 660px;
+  max-width: calc(100% - 48px);
+  margin: 0 auto;
+  padding: clamp(12px, 7dvh, 68px) 0 4px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.prism-guest .pg-kakao-example {
+  padding: clamp(18px, 3.5vw, 30px);
+  border: 1px solid var(--pg-border);
+  border-radius: 20px;
+  background: var(--pg-bg);
+}
+
+.prism-guest .pg-kakao-byline {
+  color: var(--pg-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.prism-guest .pg-kakao-example h1 {
+  margin: 7px 0 14px;
+  font-size: clamp(23px, 3.1vw, 33px);
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: -.045em;
+}
+
+.prism-guest .pg-kakao-preview {
+  margin: 0 0 6px;
+  padding-inline-start: 13px;
+  border-inline-start: 3px solid var(--pg-purple);
+  font-size: clamp(16px, 2.2vw, 19px);
+  line-height: 1.6;
+}
+
+.prism-guest .pg-kakao-details summary {
+  width: fit-content;
+  min-height: 42px;
+  padding-block: 10px;
+  color: var(--pg-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prism-guest .pg-kakao-details summary::marker { color: var(--pg-purple); }
+.prism-guest .pg-kakao-details summary:focus-visible {
+  outline: 2px solid var(--pg-purple);
+  outline-offset: 2px;
+}
+
+.prism-guest .pg-kakao-full {
+  padding-top: 12px;
+  border-top: 1px solid var(--pg-border);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.prism-guest .pg-kakao-full h2 { margin-bottom: 4px; font-size: 14px; font-weight: 650; }
+.prism-guest .pg-kakao-full p + h2 { margin-top: 14px; }
+.prism-guest .pg-kakao-full p + p { margin-top: 5px; }
+.prism-guest .pg-kakao-example:has(details[open]) .pg-kakao-preview { display: none; }
+.prism-guest.pg-is-empty.pg-kakao-first .pg-compose-area { margin: 12px auto 0; }
+.prism-guest .pg-kakao-compose-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 6px 4px;
+}
+
+.prism-guest .pg-kakao-compose-heading label { font-size: 15px; font-weight: 650; }
+.prism-guest .pg-kakao-compose-heading button {
+  min-height: 44px;
+  padding: 6px 3px;
+  background: transparent;
+  color: var(--pg-text);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prism-guest.pg-is-empty.pg-kakao-first .pg-footer {
+  position: static;
+  margin: 10px 0 max(8px, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 768px) {
+  .prism-guest .pg-kakao-welcome { width: calc(100% - 32px); max-width: none; padding-top: 8px; }
+  .prism-guest.pg-is-empty.pg-kakao-first .pg-compose-area { margin-top: 5px; }
+  .prism-guest .pg-kakao-example h1 { margin-bottom: 10px; }
+}
+
+@media (max-height: 440px) {
+  .prism-guest .pg-kakao-welcome { padding-top: 0; }
+  .prism-guest.pg-is-empty.pg-kakao-first .pg-compose-area { margin-top: 2px; }
+}
