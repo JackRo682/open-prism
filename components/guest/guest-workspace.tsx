@@ -6,6 +6,8 @@ import { useWorkspaceTheme, type ThemePreference } from '../workspace/theme';
 import { readGuestSession, writeGuestSession, type GuestMessage, type GuestSession } from '../../lib/guest-session';
 import GuestMarkdown from './guest-markdown';
 import GuestDialog from './guest-dialog';
+import KakaoWelcome, { KakaoComposerHeading } from './kakao-welcome';
+import './kakao-welcome.css';
 import { loadGuestChallenge, solveGuestChallenge, type GuestChallenge } from '../../lib/guest-proof';
 
 type Bootstrap = {
@@ -54,13 +56,14 @@ function boundedHistory(messages: GuestMessage[], prompt: string, bootstrap: Boo
   return history;
 }
 
-export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?return_to=%2Fchat' }: { signInHref?: string }) {
+export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?return_to=%2Fchat', kakaoEntry = false }: { signInHref?: string; kakaoEntry?: boolean }) {
   const { theme, setTheme } = useWorkspaceTheme();
   const [messages, setMessages] = useState<GuestMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [ready, setReady] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [clearedConversation, setClearedConversation] = useState(false);
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [bootLoading, setBootLoading] = useState(true);
   const [bootError, setBootError] = useState('');
@@ -95,7 +98,8 @@ export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?retu
   surfaceRef.current = { popup, modal };
   messagesRef.current = messages;
   const empty = messages.length === 0;
-  const modelName = bootstrap?.model.name || DEFAULT_MODEL;
+  const showKakaoWelcome = kakaoEntry && ready && empty && !hasInteracted && !clearedConversation;
+  const modelName = bootstrap?.model.name || (kakaoEntry ? '무료 모델' : DEFAULT_MODEL);
   const unavailable = !bootstrap?.available || bootstrap.remaining <= 0;
   const canSubmit = ready && !bootLoading && !unavailable && !!draft.trim() && !streaming;
 
@@ -357,6 +361,7 @@ export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?retu
   function openModal(next: Modal) { dialogTrigger.current = document.activeElement as HTMLElement | null; setModal(next); }
   function requestNewChat() { if (!empty && !streaming) { setPopup(null); openModal('new-chat'); } }
   function clearChat() {
+    setClearedConversation(true);
     epochRef.current++;
     speechRef.current?.abort(); speechRef.current = null; setListening(false);
     setMessages([]); setDraft(''); setEditing(null); setComposerError(''); setSessionId(newId()); setModal(null); setDrawer(false);
@@ -421,7 +426,7 @@ export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?retu
     <div className="pg-sidebar-bottom"><a className="pg-sidebar-row" href="/about"><Sparkles size={17}/><span>OpenPrism 소개</span></a><a className="pg-sidebar-row" href="/faq"><HelpCircle size={17}/><span>자주 묻는 질문</span></a><div className="pg-settings-anchor"><button className="pg-sidebar-row" type="button" data-popup-trigger aria-haspopup="menu" aria-expanded={popup === 'settings' || popup === 'theme'} onClick={event => togglePopup('settings', event.currentTarget)}><Settings size={17}/><span>설정 및 도움말</span></button>{(popup === 'settings' || popup === 'theme') && settingsMenu()}</div>{signIn('pg-sidebar-signin')}<button className="pg-sidebar-install" type="button" onClick={() => { setPopup(null); openModal('install'); }}><Download size={16}/>앱 다운로드</button></div>
   </>;
 
-  return <div ref={rootRef} className={`prism-guest ${empty ? 'pg-is-empty' : 'pg-has-chat'} ${collapsed ? 'pg-is-collapsed' : ''}`}>
+  return <div ref={rootRef} className={`prism-guest ${empty ? 'pg-is-empty' : 'pg-has-chat'} ${collapsed ? 'pg-is-collapsed' : ''} ${showKakaoWelcome ? 'pg-kakao-first' : ''}`}>
     <a className="pg-skip-link" href="#pg-prompt">메시지 입력으로 이동</a>
     <aside className="pg-sidebar" aria-label="주 탐색" inert={drawer || modal ? true : undefined}>{sidebarContent}</aside>
     {drawer && <div className="pg-drawer-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setDrawer(false); }}><aside ref={drawerRef} className="pg-drawer" inert={modal ? true : undefined} role="dialog" aria-modal="true" aria-label="주 메뉴">{sidebarContent}</aside></div>}
@@ -431,7 +436,7 @@ export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?retu
         <div className="pg-header-actions"><button type="button" className="pg-icon-button pg-mobile-new" disabled={empty || streaming} onClick={requestNewChat} aria-label="새 채팅"><SquarePen size={20}/></button>{empty && <button type="button" className="pg-header-download" onClick={() => openModal('install')}><Download size={16}/>앱 다운로드</button>}{signIn('pg-signin-button')}</div>
       </header>
       <div className="pg-chat-scroll" ref={scrollRef} onScroll={event => { const target = event.currentTarget; nearBottomRef.current = target.scrollHeight - target.scrollTop - target.clientHeight < 100; }}>
-        {empty ? <section className="pg-welcome" aria-labelledby="pg-welcome-title"><h1 id="pg-welcome-title">안녕하세요,<br/><span>무엇을 도와드릴까요?</span></h1></section> : <section className="pg-conversation" aria-label="체험 대화">
+        {showKakaoWelcome ? <KakaoWelcome /> : empty ? <section className="pg-welcome" aria-labelledby="pg-welcome-title"><h1 id="pg-welcome-title">안녕하세요,<br/><span>무엇을 도와드릴까요?</span></h1></section> : <section className="pg-conversation" aria-label="체험 대화">
           {messages.map((message, index) => message.role === 'user' ? <div className="pg-user-row" key={message.id}><div className="pg-user-bubble">{message.content}</div><div className="pg-user-actions"><button type="button" className="pg-icon-button" aria-label="질문 복사" title="질문 복사" onClick={() => void copy(message.content)}><Copy size={16}/></button><button type="button" className="pg-icon-button" aria-label="질문 수정" title="질문 수정" disabled={streaming} onClick={() => edit(index)}><Pencil size={16}/></button></div></div> : <div className="pg-assistant" key={message.id}><div className="pg-answer-mark"><PrismMark size={24}/></div><div className="pg-answer-content">
             {message.content && <GuestMarkdown text={message.content}/>}
             {message.status === 'streaming' && !message.content && <div className="pg-thinking" role="status"><span/><span/><span/><span className="pg-sr-only">답변 생성 중</span></div>}
@@ -449,9 +454,14 @@ export default function GuestWorkspace({ signInHref = '/signin-with-chatgpt?retu
         <div ref={challengeContainerRef} className="pg-security-check" aria-label="보안 확인"/>
         {verifying && <p role="status" className="pg-disclaimer">보안 확인 중입니다.</p>}
         {composerError && <div className="pg-composer-error" role="alert">{composerError}</div>}
+        {showKakaoWelcome && <KakaoComposerHeading hasDraft={Boolean(draft.trim())} onUseQuestion={question => {
+          setDraft(question);
+          setComposerError('');
+          inputRef.current?.focus();
+        }} />}
         <form className={`pg-composer ${listening ? 'pg-is-listening' : ''}`} onSubmit={event => { event.preventDefault(); submit(); }}>
           <div className="pg-tools-anchor"><button type="button" className="pg-icon-button pg-add-button" data-popup-trigger aria-label="도구 및 파일" aria-haspopup="menu" aria-expanded={popup === 'tools'} onClick={event => togglePopup('tools', event.currentTarget)}><Plus size={24}/></button>{popup === 'tools' && <div className="pg-popover pg-tools-menu" role="menu" aria-label="도구 및 파일"><div className="pg-menu-heading">로그인하여 사용</div><a href={signInHref} target="_top" role="menuitem" onClick={rememberSignIn}><FilePlus2 size={18}/><span>파일 추가</span><LockKeyhole size={14}/></a><div className="pg-menu-divider"/><a href={signInHref} target="_top" role="menuitem" onClick={rememberSignIn}><ImagePlus size={18}/><span>이미지 생성</span><LockKeyhole size={14}/></a><a href={signInHref} target="_top" role="menuitem" onClick={rememberSignIn}><SquarePen size={18}/><span>문서 작업</span><LockKeyhole size={14}/></a><a href={signInHref} target="_top" role="menuitem" onClick={rememberSignIn}><Sparkles size={18}/><span>워크스페이스 도구</span><LockKeyhole size={14}/></a>{signIn('pg-menu-signin', '로그인하여 계속하기', true)}</div>}</div>
-          <label className="pg-sr-only" htmlFor="pg-prompt">OpenPrism에 메시지 보내기</label><textarea id="pg-prompt" ref={inputRef} value={draft} onChange={event => { setDraft(event.target.value); if (composerError) setComposerError(''); }} onKeyDown={composerKey} placeholder="OpenPrism에게 물어보세요" rows={1} maxLength={8000} disabled={!ready} aria-describedby="pg-input-help"/>
+          {!showKakaoWelcome && <label className="pg-sr-only" htmlFor="pg-prompt">OpenPrism에 메시지 보내기</label>}<textarea id="pg-prompt" ref={inputRef} value={draft} onChange={event => { setDraft(event.target.value); if (composerError) setComposerError(''); }} onKeyDown={composerKey} placeholder={showKakaoWelcome ? "궁금한 점을 입력하세요" : "OpenPrism에게 물어보세요"} rows={1} maxLength={8000} disabled={!ready} aria-describedby="pg-input-help"/>
           <div className="pg-desktop-model-anchor"><button type="button" className="pg-model-trigger" data-popup-trigger aria-haspopup="menu" aria-expanded={popup === 'model'} onClick={event => togglePopup('model', event.currentTarget)}><span>{modelName}</span><ChevronDown size={14}/></button>{popup === 'model' && !isMobile && modelMenu()}</div>
           {streaming ? <button type="button" className="pg-submit pg-stop" aria-label="답변 생성 중지" title="답변 생성 중지" onClick={stop}><Square size={17} fill="currentColor"/></button> : draft.trim() ? <button type="submit" className="pg-submit" disabled={!canSubmit} aria-label="메시지 보내기" title="메시지 보내기">{bootLoading ? <LoaderCircle size={20} className="pg-spin"/> : <ArrowUp size={22}/>}</button> : <button type="button" className="pg-icon-button pg-mic" aria-label={listening ? '음성 입력 중지' : '음성 입력'} aria-pressed={listening} title="음성 입력" disabled={!ready} onClick={dictate}><Mic size={22}/></button>}
         </form>
