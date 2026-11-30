@@ -38,3 +38,5 @@ overrides:
   # GHSA-g3hv-75wg-m249 has no patched v10 release. This consumer uses only
   # the compatible named minimatch() API; do not replace other v9/v10 users.
   '@typescript-eslint/typescript-estree@8.59.3>minimatch': 11.0.4
+
+  'react-server-dom-webpack@19.2.8': 19.2.9
