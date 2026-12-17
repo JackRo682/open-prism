@@ -1,0 +1,11 @@
+.git
+**/.env*
+node_modules
+.sites-runtime
+.wrangler
+.next
+dist
+.dev.vars*
+*.pem
+*.key
+.npmrc
