@@ -31,3 +31,10 @@ drizzle의 0000~0005를 기준으로 15개 테이블과 인덱스, 외래키, �
 ### 비용과 회수
 
 검증 환경은 단일 NAT와 태스크 1개를 사용하므로 가용 영역 장애를 견디는 운영 구성이 아닙니다. NAT, ALB, 공인 IP, Fargate, RDS 등은 과금됩니다. 상태 파일은 Git에 넣지 않습니다. 환경 회수 시 RDS 삭제 보호와 최종 스냅샷을 먼저 검토하고 ECR 이미지를 보존할지 결정합니다. 자동 강제 삭제는 금지했습니다.
+
+
+### 객체 저장소 복사 및 검증
+
+원본 쓰기가 중지된 상태에서만 사용합니다. Python과 boto3 1.40 이상, 읽기 전용 SOURCE_KEY_ID, SOURCE_SECRET, SOURCE_ENDPOINT, SOURCE_REGION, SOURCE_BUCKET과 AWS 인증 및 TARGET_BUCKET이 필요합니다. 전용 비공개 대상 이름은 -rehearsal로 끝나야 합니다. 비밀 값은 Git이나 명령 인수에 넣지 않습니다. python migration/aws/objects.py는 검증만 합니다. --copy를 지정하면 누락 파일만 조건부 생성하고 양쪽 파일을 다시 읽어 SHA-256을 비교합니다. 키와 바이트를 검사하며 객체 버전, 권한, 서명 URL, 사용자별 접근 정책은 별도로 확인해야 합니다. 5GB를 초과하는 단일 객체는 별도 작업이 필요합니다.
+
+[격리 환경 빌드 및 복원 기록](https://github.com/JackRo682/open-prism/actions/runs/50032844659) · 합성 데이터 2건과 테이블 15개를 대조하고 중복 적재 차단을 확인했습니다.

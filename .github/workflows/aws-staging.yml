@@ -26,8 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: bash -n migration/aws/stage.sh && python migration/aws/test_objects.py
       - uses: hashicorp/setup-terraform@v3
       - run: terraform -chdir=migration/aws init -backend=false && terraform -chdir=migration/aws validate
+      - run: terraform -chdir=migration/aws test
   restore:
     runs-on: ubuntu-latest
     timeout-minutes: 10
