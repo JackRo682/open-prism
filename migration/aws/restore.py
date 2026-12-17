@@ -26,6 +26,7 @@ def migrate(path):
         db.execute("CREATE SCHEMA prism_import")
         db.execute("SET LOCAL search_path TO prism_import")
         db.execute(Path(__file__).with_name("schema.sql").read_text())
+        db.execute(Path(__file__).with_name("runtime.sql").read_text())
         names = {r[0] for r in src.execute("select name from sqlite_master where type='table'")}
         unknown = {n for n in names-set(TABLES) if not n.startswith(("sqlite_", "_cf_", "__drizzle")) and n != "d1_migrations"}
         if unknown or set(TABLES)-names or src.execute("PRAGMA foreign_key_check").fetchone():
