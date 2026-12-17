@@ -19,6 +19,22 @@ jobs:
         run: |
           docker run -d --name web -p 127.0.0.1:3000:3000 -e VERCEL_GIT_COMMIT_SHA="$GITHUB_SHA" staging
           trap 'docker logs web' EXIT
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/ -o /tmp/home
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/ -o /tmp/home
           test -s /tmp/home
           grep -qi prism /tmp/home
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=migration/aws init -backend=false && terraform -chdir=migration/aws validate
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run -d --name pg -p 127.0.0.1:5432:5432 -e POSTGRES_DB=rehearsal -e POSTGRES_PASSWORD=fixture postgres:16
+          python -m pip install 'psycopg[binary]==3.2.9'
+          for n in {1..30}; do docker exec pg pg_isready -U postgres && break || sleep 1; done
+          RESTORE_DSN=postgresql://postgres:fixture@127.0.0.1:5432/rehearsal python migration/aws/test_restore.py
